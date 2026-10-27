@@ -27,4 +27,7 @@ interface IFilmRepository {
     ): Film?
 
     suspend fun importerFilmDepuisApi(titre: String, apiKey: String): Result<Unit>
+    suspend fun obtenirTousLesFilmsPourExport(): List<Film>
+    suspend fun rafraichirFilmDepuisOmdb(titre: String): Result<Unit>
+    suspend fun rafraichirToutLeCatalogue(): Result<Int>
 }

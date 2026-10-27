@@ -1,6 +1,7 @@
 package cstjean.mobile2.demofilms.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -46,6 +47,7 @@ import cstjean.mobile2.demofilms.ui.theme.DemoFilmsTheme
 import cstjean.mobile2.demofilms.viewmodel.MediaUiState
 import cstjean.mobile2.demofilms.viewmodel.MediaViewModel
 import cstjean.mobile2.demofilms.ui.components.MediaCard
+import cstjean.mobile2.demofilms.ui.components.SectionArrierePlanEtPermissions
 
 @Composable
 fun MediaScreen(
@@ -134,14 +136,13 @@ private fun MediaTopAppBar(
 private fun MediaContent(
     uiState: MediaUiState,
     modifier: Modifier = Modifier,
-    // 2 nouveaux événements ici.
     onQueryChange: (String) -> Unit,
     onImporterClick: () -> Unit,
     onDetailsClick: (Film) -> Unit
 ) {
     Column(modifier = modifier.fillMaxSize()) {
 
-        // La barre d'importation reste toujours accessible en haut
+        // Barre d'importation OMDb
         BarreImportationApi(
             query = uiState.rechercheOmdb,
             isSearching = uiState.isSearching,
@@ -150,23 +151,26 @@ private fun MediaContent(
             modifier = Modifier.padding(horizontal = 16.dp)
         )
 
-        // Gestion explicite des états de contenu / chargement / erreur
+        // Nouvelle section d'arrière-plan (Services, WorkManager et Permissions)
+        SectionArrierePlanEtPermissions(
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+
+        // Contenu principal / Liste des films
         when {
             uiState.isLoading -> {
-                Column(
+                Box(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    contentAlignment = Alignment.Center
                 ) {
                     CircularProgressIndicator()
                 }
             }
 
             uiState.erreur != null -> {
-                Column(
+                Box(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "Erreur : ${uiState.erreur}",

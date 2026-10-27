@@ -66,6 +66,18 @@ class FakeFilmRepository : IFilmRepository {
         TODO("Not yet implemented")
     }
 
+    override suspend fun obtenirTousLesFilmsPourExport(): List<Film> {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun rafraichirFilmDepuisOmdb(titre: String): Result<Unit> {
+        TODO("Not yet implemented")
+    }
+
+    override suspend fun rafraichirToutLeCatalogue(): Result<Int> {
+        TODO("Not yet implemented")
+    }
+
 }
 
 object FakeFilmData {

@@ -47,4 +47,13 @@ interface FilmDao {
     @Query("SELECT * FROM films")
     fun obtenirTousLesFilmsAvecRealisateur():
             Flow<List<FilmAvecRealisateur>>
+    @Transaction
+    @Query("SELECT * FROM films")
+    fun obtenirTousLesFilmsAvecRealisateurPourExportEtSync(): List<FilmAvecRealisateur>
+
+    @Query("SELECT * FROM films WHERE LOWER(titre) = LOWER(:titre) LIMIT 1")
+    suspend fun getFilmParTitre(titre: String): FilmEntity?
+
+    @Update
+    suspend fun mettreAJourFilm(film: FilmEntity)
 }

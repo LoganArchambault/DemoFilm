@@ -1,5 +1,6 @@
 package cstjean.mobile2.demofilms.repository
 
+import cstjean.mobile2.demofilms.BuildConfig
 import cstjean.mobile2.demofilms.data.Film
 import cstjean.mobile2.demofilms.database.dao.FilmDao
 import cstjean.mobile2.demofilms.database.toEntity
@@ -7,6 +8,7 @@ import cstjean.mobile2.demofilms.database.toModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import cstjean.mobile2.demofilms.database.dao.RealisateurDao
+import cstjean.mobile2.demofilms.database.entity.FilmEntity
 import cstjean.mobile2.demofilms.database.entity.RealisateurEntity
 import cstjean.mobile2.demofilms.network.OmdbApiService
 import retrofit2.HttpException
@@ -15,7 +17,6 @@ import java.io.IOException
 class RoomFilmRepository(
     private val filmDao: FilmDao,
     private val realisateurDao: RealisateurDao,
-    // Nouveau service ajouté
     private val apiService: OmdbApiService
 ) : IFilmRepository {
     override suspend fun chargerFilms(): List<Film> {
@@ -47,31 +48,38 @@ class RoomFilmRepository(
         note: Double,
         nomRealisateur: String
     ) {
-        val nom = nomRealisateur.trim()
+        val nomRealisateur = nomRealisateur.trim()
 
-        val realisateurId: Long? = if (nom.isNotEmpty()) {
-
-            val existant =
-                realisateurDao.getRealisateurParNom(nom)
-
-            existant?.realisateurId
-                ?: realisateurDao.insererRealisateur(
-                    RealisateurEntity(nom = nom)
-                )
-
+        // 1. Gestion du réalisateur (existant ou nouveau)
+        val realisateurId: Long? = if (nomRealisateur.isNotEmpty()) {
+            val existant = realisateurDao.getRealisateurParNom(nomRealisateur)
+            existant?.realisateurId ?: realisateurDao.insererRealisateur(RealisateurEntity(nom = nomRealisateur))
         } else {
             null
         }
 
-        val nouveauFilm =
-            cstjean.mobile2.demofilms.database.entity.FilmEntity(
+        // 2. Vérification de l'existence du film
+        val filmExistant = filmDao.getFilmParTitre(titre)
+
+        if (filmExistant != null) {
+            // LE FILM EXISTE : On met à jour ses propriétés en conservant son id
+            val filmMisAJour = filmExistant.copy(
+                titre = titre,
+                annee = annee,
+                note = note,
+                realisateurId = realisateurId ?: filmExistant.realisateurId
+            )
+            filmDao.mettreAJourFilm(filmMisAJour)
+        } else {
+            // LE FILM N'EXISTE PAS : On fait une nouvelle insertion
+            val nouveauFilm = FilmEntity(
                 titre = titre,
                 annee = annee,
                 note = note,
                 realisateurId = realisateurId
             )
-
-        filmDao.insererFilm(nouveauFilm)
+            filmDao.insererFilm(nouveauFilm)
+        }
     }
 
     override suspend fun getDetailsFilm(
@@ -112,6 +120,36 @@ class RoomFilmRepository(
             Result.failure(Exception("Veuillez vérifier votre connexion Internet."))
         } catch (e: HttpException) {
             Result.failure(Exception("Erreur du serveur d'API : ${e.code()}"))
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    override suspend fun obtenirTousLesFilmsPourExport(): List<Film> {
+        return filmDao.obtenirTousLesFilmsAvecRealisateurPourExportEtSync().map { it.toModel() }
+    }
+
+    override suspend fun rafraichirFilmDepuisOmdb(titre: String): Result<Unit> {
+        return importerFilmDepuisApi(titre, BuildConfig.OMDBAPI_KEY)
+    }
+
+    override suspend fun rafraichirToutLeCatalogue(): Result<Int> {
+        return try {
+            // 1. Récupérer tous les films actuels
+            val filmsLocaux = filmDao.obtenirTousLesFilmsAvecRealisateurPourExportEtSync()
+            var compteurSucces = 0
+
+            // 2. Parcourir chaque film et interroger l'API avec son titre
+            for (item in filmsLocaux) {
+                val titre = item.film.titre
+                val resultat = rafraichirFilmDepuisOmdb(titre)
+
+                if (resultat.isSuccess) {
+                    compteurSucces++
+                }
+            }
+
+            Result.success(compteurSucces)
         } catch (e: Exception) {
             Result.failure(e)
         }

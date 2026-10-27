@@ -55,6 +55,7 @@ ksp {
 }
 
 dependencies {
+    implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.retrofit)
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(platform(libs.androidx.compose.bom))
