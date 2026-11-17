@@ -3,6 +3,8 @@ package cstjean.mobile2.demofilms.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -24,12 +26,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import cstjean.mobile2.demofilms.R
+import cstjean.mobile2.demofilms.ui.components.Affiche
 import cstjean.mobile2.demofilms.viewmodel.MediaDetailsUiState
 import cstjean.mobile2.demofilms.viewmodel.MediaDetailsViewModel
 
@@ -184,7 +189,8 @@ private fun MediaDetailsContent(
                         titre = uiState.film.titre,
                         annee = uiState.film.annee,
                         note = uiState.film.note,
-                        nomRealisateur = uiState.film.nomRealisateur
+                        nomRealisateur = uiState.film.nomRealisateur,
+                        afficheUrl = uiState.film.afficheUrl
                     )
                 }
             }
@@ -197,13 +203,26 @@ private fun MediaDetails(
     titre: String,
     annee: Int,
     note: Double,
-    nomRealisateur: String? = null
+    nomRealisateur: String? = null,
+    afficheUrl: String? = null
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.Center,
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        Affiche(
+            posterUrl = afficheUrl,
+            titreFilm = titre,
+            modifierSelonInclinaison = true,
+            modifier = Modifier
+                .fillMaxWidth(0.7f)
+                .height(300.dp)
+                .clip(MaterialTheme.shapes.medium)
+        )
+
         Text(
             text = titre,
             style = MaterialTheme.typography.headlineMedium

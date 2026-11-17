@@ -5,5 +5,6 @@ data class Film(
     val titre: String,
     val annee: Int,
     val note: Double,
-    val nomRealisateur: String? = null
+    val nomRealisateur: String? = null,
+    val afficheUrl: String? = null
 )

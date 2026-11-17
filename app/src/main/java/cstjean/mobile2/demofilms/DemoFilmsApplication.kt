@@ -1,8 +1,12 @@
 package cstjean.mobile2.demofilms
 
 import android.app.Application
+import com.google.android.gms.location.LocationServices
 import cstjean.mobile2.demofilms.database.FilmDatabase
 import cstjean.mobile2.demofilms.network.RetrofitInstance
+import cstjean.mobile2.demofilms.repository.FakeCinemaRepository
+import cstjean.mobile2.demofilms.repository.FusedLocationRepository
+import cstjean.mobile2.demofilms.repository.ICinemaRepository
 import cstjean.mobile2.demofilms.repository.RoomFilmRepository
 import kotlin.getValue
 
@@ -16,4 +20,10 @@ class DemoFilmsApplication : Application() {
         database.realisateurDao(),
         omdbApiService
     )}
+
+    val cinemaRepository: ICinemaRepository by lazy { FakeCinemaRepository() }
+
+    val locationRepository: FusedLocationRepository by lazy {
+        FusedLocationRepository(LocationServices.getFusedLocationProviderClient(this))
+    }
 }

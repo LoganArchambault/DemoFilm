@@ -15,9 +15,10 @@ import cstjean.mobile2.demofilms.database.entity.RealisateurEntity
         FilmEntity::class,
         RealisateurEntity::class
     ],
-    version = 2,
+    version = 3,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2)
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3)
     ],
     exportSchema = true
 )
@@ -36,7 +37,11 @@ abstract class FilmDatabase : RoomDatabase() {
                     context.applicationContext,
                     FilmDatabase::class.java,
                     "films_database.db"
-                ).build().also { INSTANCE = it }
+                )
+                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigrationOnDowngrade()
+                    .build()
+                    .also { INSTANCE = it }
             }
         }
     }

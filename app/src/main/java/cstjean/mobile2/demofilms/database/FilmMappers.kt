@@ -11,7 +11,8 @@ fun FilmEntity.toModel(): Film {
         titre = this.titre,
         annee = this.annee,
         note = this.note,
-        nomRealisateur = null
+        nomRealisateur = null,
+        afficheUrl = this.afficheUrl
     )
 }
 
@@ -21,7 +22,8 @@ fun Film.toEntity(): FilmEntity {
         titre = this.titre,
         annee = this.annee,
         note = this.note,
-        realisateurId = null
+        realisateurId = null,
+        afficheUrl = this.afficheUrl
     )
 }
 
@@ -31,7 +33,8 @@ fun FilmAvecRealisateur.toModel(): Film {
         titre = this.film.titre,
         annee = this.film.annee,
         note = this.film.note,
-        nomRealisateur = this.realisateur?.nom
+        nomRealisateur = this.realisateur?.nom,
+        afficheUrl = this.film.afficheUrl
     )
 }
 
@@ -42,6 +45,7 @@ fun OmdbFilmDto.toEntity(realisateurId: Long?): FilmEntity {
         titre = this.titre,
         annee = this.annee.take(4).toIntOrNull() ?: 2024,
         note = this.noteImdb?.toDoubleOrNull() ?: 0.0,
-        realisateurId = realisateurId // Clé étrangère résolue au préalable
+        realisateurId = realisateurId,
+        afficheUrl = this.afficheUrl
     )
 }

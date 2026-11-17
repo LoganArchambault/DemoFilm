@@ -1,9 +1,9 @@
 package cstjean.mobile2.demofilms.ui.screens
 
+import android.hardware.SensorManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,26 +29,33 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import cstjean.mobile2.demofilms.data.Film
 import cstjean.mobile2.demofilms.repository.FakeFilmData
+import cstjean.mobile2.demofilms.sensors.secousses
+import cstjean.mobile2.demofilms.ui.components.MediaCard
+import cstjean.mobile2.demofilms.ui.components.SectionArrierePlanEtPermissions
 import cstjean.mobile2.demofilms.ui.theme.DemoFilmsTheme
 import cstjean.mobile2.demofilms.viewmodel.MediaUiState
 import cstjean.mobile2.demofilms.viewmodel.MediaViewModel
-import cstjean.mobile2.demofilms.ui.components.MediaCard
-import cstjean.mobile2.demofilms.ui.components.SectionArrierePlanEtPermissions
 
 @Composable
 fun MediaScreen(
@@ -57,6 +65,41 @@ fun MediaScreen(
     onCreateClick: () -> Unit = { }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val contexte = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var suggestion by remember { mutableStateOf<Film?>(null) }
+
+    LaunchedEffect(lifecycleOwner, uiState.films) {
+        val gestionnaire = contexte.getSystemService(SensorManager::class.java)
+        if (gestionnaire == null) return@LaunchedEffect
+
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            gestionnaire.secousses().collect {
+                if (uiState.films.isNotEmpty()) suggestion = uiState.films.random()
+            }
+        }
+    }
+
+    if (suggestion != null) {
+        AlertDialog(
+            onDismissRequest = { suggestion = null },
+            title = { Text("Ce soir, regardez…") },
+            text = { Text("${suggestion!!.titre} (${suggestion!!.annee})") },
+            confirmButton = {
+                TextButton(onClick = {
+                    suggestion = null
+                    onDetailsClick(suggestion!!)
+                }) {
+                    Text("Voir les détails")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { suggestion = null }) {
+                    Text("Fermer")
+                }
+            }
+        )
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets.statusBars,
@@ -70,7 +113,6 @@ fun MediaScreen(
             FloatingActionButton(
                 onClick = {
                     onCreateClick()
-                    // Action lorsqu'on clique sur le bouton
                 }
             ) {
                 Icon(
@@ -83,7 +125,6 @@ fun MediaScreen(
         MediaContent(
             uiState = uiState,
             modifier = modifier.padding(innerPadding),
-            // Deux nouveaux événements du ViewModel
             onQueryChange = { viewModel.onRechercheOmdbChange(it) },
             onImporterClick = { viewModel.importerFilm() },
             onDetailsClick = { film ->

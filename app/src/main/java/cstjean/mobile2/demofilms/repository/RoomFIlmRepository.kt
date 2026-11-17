@@ -46,7 +46,8 @@ class RoomFilmRepository(
         titre: String,
         annee: Int,
         note: Double,
-        nomRealisateur: String
+        nomRealisateur: String,
+        afficheUrl: String?
     ) {
         val nomRealisateur = nomRealisateur.trim()
 
@@ -67,7 +68,8 @@ class RoomFilmRepository(
                 titre = titre,
                 annee = annee,
                 note = note,
-                realisateurId = realisateurId ?: filmExistant.realisateurId
+                realisateurId = realisateurId ?: filmExistant.realisateurId,
+                afficheUrl = afficheUrl ?: filmExistant.afficheUrl
             )
             filmDao.mettreAJourFilm(filmMisAJour)
         } else {
@@ -76,7 +78,8 @@ class RoomFilmRepository(
                 titre = titre,
                 annee = annee,
                 note = note,
-                realisateurId = realisateurId
+                realisateurId = realisateurId,
+                afficheUrl = afficheUrl
             )
             filmDao.insererFilm(nouveauFilm)
         }
@@ -98,6 +101,7 @@ class RoomFilmRepository(
             val titreFilm = dto.titre
             val anneeFilm = dto.annee.take(4).toIntOrNull() ?: 2024
             val noteFilm = dto.noteImdb?.toDoubleOrNull() ?: 0.0
+            val afficheUrl = if (!dto.afficheUrl.isNullOrBlank() && dto.afficheUrl != "N/A") dto.afficheUrl else null
 
             // OMDb sépare parfois les réalisateurs par une virgule, ou renvoie "N/A"
             val realisateur = dto.realisateur?.trim()
@@ -112,7 +116,8 @@ class RoomFilmRepository(
                 titre = titreFilm,
                 annee = anneeFilm,
                 note = noteFilm,
-                nomRealisateur = nomRealisateur
+                nomRealisateur = nomRealisateur,
+                afficheUrl = afficheUrl
             )
 
             Result.success(Unit)

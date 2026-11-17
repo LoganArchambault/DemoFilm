@@ -23,5 +23,6 @@ data class FilmEntity(
     val titre: String,
     val annee: Int,
     val note: Double,
-    val realisateurId: Long?
+    val realisateurId: Long?,
+    val afficheUrl: String? = null
 )

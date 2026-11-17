@@ -19,7 +19,8 @@ interface IFilmRepository {
         titre: String,
         annee: Int,
         note: Double,
-        nomRealisateur: String
+        nomRealisateur: String,
+        afficheUrl: String? = null
     )
 
     suspend fun getDetailsFilm(
