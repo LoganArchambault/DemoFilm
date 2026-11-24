@@ -251,6 +251,7 @@ private fun MediaList(
                     film.titre,
                     film.annee,
                     film.note,
+                    afficheUrl = film.afficheUrl,
                     onDetailsClick = { onDetailsClick(film) })
             }
         }
