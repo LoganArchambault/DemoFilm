@@ -98,7 +98,7 @@ fun SectionArrierePlanEtPermissions(
 
                     WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                         "SyncCatalogueUnique",
-                        ExistingPeriodicWorkPolicy.REPLACE,
+                        ExistingPeriodicWorkPolicy.KEEP,
                         requeteTravail
                     )
 

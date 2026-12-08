@@ -37,11 +37,7 @@ abstract class FilmDatabase : RoomDatabase() {
                     context.applicationContext,
                     FilmDatabase::class.java,
                     "films_database.db"
-                )
-                    .fallbackToDestructiveMigration()
-                    .fallbackToDestructiveMigrationOnDowngrade()
-                    .build()
-                    .also { INSTANCE = it }
+                ).build().also { INSTANCE = it }
             }
         }
     }

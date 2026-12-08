@@ -43,10 +43,17 @@ class FakeFilmRepository : IFilmRepository {
 
     override suspend fun ajouterFilm(film: Film) {
         withContext(Dispatchers.IO) {
-            FakeFilmData.fullList.removeAll { it.id == film.id }
-            FakeFilmData.fullList.add(film)
+            delay(500.milliseconds)
+
+            val nouvelId =
+                (FakeFilmData.fullList.maxOfOrNull { it.id } ?: 0) + 1
+
+            FakeFilmData.fullList.add(
+                film.copy(id = nouvelId)
+            )
         }
     }
+
     override suspend fun sauvegarderFilmAvecRealisateur(
         titre: String,
         annee: Int,
@@ -54,25 +61,13 @@ class FakeFilmRepository : IFilmRepository {
         nomRealisateur: String,
         afficheUrl: String?
     ) {
-        withContext(Dispatchers.IO) {
-            FakeFilmData.fullList.removeAll { it.titre.equals(titre, ignoreCase = true) }
-            FakeFilmData.fullList.add(
-                Film(
-                    id = (FakeFilmData.fullList.maxOfOrNull { it.id } ?: 0) + 1,
-                    titre = titre,
-                    annee = annee,
-                    note = note,
-                    nomRealisateur = nomRealisateur.ifBlank { null },
-                    afficheUrl = afficheUrl
-                )
-            )
-        }
+        TODO("Not yet implemented")
     }
 
     override suspend fun getDetailsFilm(
         filmId: Int
     ): Film? {
-        return FakeFilmData.fullList.firstOrNull { it.id == filmId }
+        TODO("Not yet implemented")
     }
 
     override suspend fun importerFilmDepuisApi(

@@ -29,25 +29,20 @@ import cstjean.mobile2.demofilms.R
 import cstjean.mobile2.demofilms.ui.theme.DemoFilmsTheme
 
 @Composable
-fun MediaCard(
-    titre: String,
-    annee: Int,
-    note: Double,
-    afficheUrl: String? = null,
-    onDetailsClick: () -> Unit
-) {
+fun MediaCard(titre: String, annee: Int, note: Double, afficheUrl: String?, onDetailsClick: () -> Unit) {
     Card(
-        shape = CutCornerShape(15.dp),
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(elevation = 15.dp)
+            .shadow(elevation = 15.dp, shape = CutCornerShape(15.dp)),
+        shape = CutCornerShape(15.dp),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
+                .padding(8.dp), // Espacement interne de la carte
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Nouvelle affiche
             Affiche(
                 posterUrl = afficheUrl,
                 titreFilm = titre,
@@ -66,14 +61,16 @@ fun MediaCard(
                     titre,
                     fontWeight = FontWeight.Bold
                 )
-                Text(stringResource(R.string.txt_annee, annee))
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.txt_annee, annee))
+                Row {
                     Icon(
                         imageVector = Icons.Filled.Star,
                         contentDescription = stringResource(R.string.cd_evaluation_etoile),
                         tint = Color(0xFFBD8328),
-                        modifier = Modifier.size(15.dp)
+                        modifier = Modifier
+                            .size(15.dp)
+                            .align(Alignment.CenterVertically)
                     )
                     Text(
                         "${note}",
@@ -81,7 +78,9 @@ fun MediaCard(
                     )
                 }
 
-                BtnDetails(onClick = onDetailsClick)
+                BtnDetails(
+                    onClick = onDetailsClick
+                )
             }
         }
     }
@@ -90,12 +89,12 @@ fun MediaCard(
 @Preview
 @Composable
 fun MediaCardPreview() {
-    DemoFilmsTheme {
+    DemoFilmsTheme() {
         MediaCard(
             "Le Seigneur des Anneaux",
             2001,
             8.8,
-            onDetailsClick = { System.out.println("Titre du film : Le Seigneur des Anneaux") }
-        )
+            null,
+            onDetailsClick = { System.out.println("Titre du film : Le Seigneur des Anneaux") })
     }
 }

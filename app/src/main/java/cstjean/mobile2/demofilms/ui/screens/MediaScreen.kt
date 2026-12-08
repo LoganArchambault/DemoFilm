@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -40,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.AndroidUiModes
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -48,6 +50,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import cstjean.mobile2.demofilms.R
 import cstjean.mobile2.demofilms.data.Film
 import cstjean.mobile2.demofilms.repository.FakeFilmData
 import cstjean.mobile2.demofilms.sensors.secousses
@@ -57,22 +60,23 @@ import cstjean.mobile2.demofilms.ui.theme.DemoFilmsTheme
 import cstjean.mobile2.demofilms.viewmodel.MediaUiState
 import cstjean.mobile2.demofilms.viewmodel.MediaViewModel
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MediaScreen(
     modifier: Modifier = Modifier,
     viewModel: MediaViewModel = viewModel(),
     onDetailsClick: (Film) -> Unit = { },
-    onCreateClick: () -> Unit = { }
+    onCreateClick: () -> Unit = { },
+    // Nouvel événement
+    onCinemasClick: () -> Unit = { }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val contexte = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var suggestion by remember { mutableStateOf<Film?>(null) }
 
-    LaunchedEffect(lifecycleOwner, uiState.films) {
+    LaunchedEffect(lifecycleOwner) {
         val gestionnaire = contexte.getSystemService(SensorManager::class.java)
-        if (gestionnaire == null) return@LaunchedEffect
-
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             gestionnaire.secousses().collect {
                 if (uiState.films.isNotEmpty()) suggestion = uiState.films.random()
@@ -80,23 +84,16 @@ fun MediaScreen(
         }
     }
 
-    if (suggestion != null) {
+    suggestion?.let { film ->
         AlertDialog(
             onDismissRequest = { suggestion = null },
             title = { Text("Ce soir, regardez…") },
-            text = { Text("${suggestion!!.titre} (${suggestion!!.annee})") },
+            text = { Text("${film.titre} (${film.annee})") },
             confirmButton = {
-                TextButton(onClick = {
-                    suggestion = null
-                    onDetailsClick(suggestion!!)
-                }) {
-                    Text("Voir les détails")
-                }
+                TextButton(onClick = { suggestion = null; onDetailsClick(film) }) { Text("Voir les détails") }
             },
             dismissButton = {
-                TextButton(onClick = { suggestion = null }) {
-                    Text("Fermer")
-                }
+                TextButton(onClick = { suggestion = null }) { Text("Fermer") }
             }
         )
     }
@@ -106,13 +103,16 @@ fun MediaScreen(
         topBar = {
             MediaTopAppBar(
                 onSortByTitle = { viewModel.trierParTitre() },
-                onSortByRating = { viewModel.trierParNote() }
+                onSortByRating = { viewModel.trierParNote() },
+                // Nouvel événement
+                onCinemasClick = { onCinemasClick() }
             )
         },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
                     onCreateClick()
+                    // Action lorsqu'on clique sur le bouton
                 }
             ) {
                 Icon(
@@ -125,6 +125,7 @@ fun MediaScreen(
         MediaContent(
             uiState = uiState,
             modifier = modifier.padding(innerPadding),
+            // Deux nouveaux événements du ViewModel
             onQueryChange = { viewModel.onRechercheOmdbChange(it) },
             onImporterClick = { viewModel.importerFilm() },
             onDetailsClick = { film ->
@@ -139,14 +140,23 @@ fun MediaScreen(
 @Composable
 private fun MediaTopAppBar(
     onSortByTitle: () -> Unit,
-    onSortByRating: () -> Unit
+    onSortByRating: () -> Unit,
+    // Nouvel événement
+    onCinemasClick: () -> Unit
 ) {
     // Force donc une recomposition si la valeur change.
     var menuOuvert by remember { mutableStateOf(false) }
 
     TopAppBar(
-        title = { Text("Films") },
+        title = { Text(stringResource(R.string.menu_films)) },
         actions = {
+            // Nouveau : placé AVANT le menu de tri
+            IconButton(onClick = onCinemasClick) {
+                Icon(
+                    imageVector = Icons.Default.Place,
+                    contentDescription = stringResource(R.string.films_cinemas_btn)
+                )
+            }
             IconButton(onClick = { menuOuvert = true }) {
                 Icon(Icons.Default.MoreVert, contentDescription = "Menu")
             }
@@ -169,7 +179,8 @@ private fun MediaTopAppBar(
                     }
                 )
             }
-        }
+        },
+        windowInsets = WindowInsets(0, 0, 0, 0)
     )
 }
 
@@ -231,32 +242,30 @@ private fun MediaContent(
 @Composable
 private fun MediaList(
     films: List<Film>,
-    //Ajout du modifier
     modifier: Modifier = Modifier,
     onDetailsClick: (Film) -> Unit
 ) {
     Surface(
-        //On réutilise le modifier reçu en paramètre
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background
+        color = MaterialTheme.colorScheme.background // Applique la couleur de fond du thème
     ) {
         LazyColumn(
-            //Ce padding ne sera plus nécessaire avec le menu
-            //contentPadding = PaddingValues(top = 45.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             items(films) { film ->
                 MediaCard(
                     film.titre,
                     film.annee,
                     film.note,
-                    afficheUrl = film.afficheUrl,
+                    // Nouveau paramètre
+                    film.afficheUrl,
                     onDetailsClick = { onDetailsClick(film) })
             }
         }
     }
 }
+
 // Composable dédié à la barre d'importation OMDb
 @Composable
 private fun BarreImportationApi(

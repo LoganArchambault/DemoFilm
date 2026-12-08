@@ -13,3 +13,11 @@ data class DetailsRoute(val idFilm: Int)
 
 @Serializable
 object CreateFilmRoute
+
+@Serializable
+object LoginRoute
+
+@Serializable
+object ProfilRoute
+
+@Serializable object CinemasRoute

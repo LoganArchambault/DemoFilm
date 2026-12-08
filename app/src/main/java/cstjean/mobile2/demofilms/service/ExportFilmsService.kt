@@ -1,48 +1,51 @@
 package cstjean.mobile2.demofilms.service
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
+import android.app.PendingIntent
 import android.app.Service
-import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Environment
 import android.os.IBinder
-import androidx.core.app.NotificationCompat
+import androidx.core.content.FileProvider
 import cstjean.mobile2.demofilms.DemoFilmsApplication
-import cstjean.mobile2.demofilms.R
 import cstjean.mobile2.demofilms.data.Film
+import cstjean.mobile2.demofilms.util.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.time.Duration.Companion.seconds
 
 class ExportFilmsService : Service() {
     // Portée de coroutine liée à la durée de vie du service
     private val serviceScope = CoroutineScope(Dispatchers.IO /*+ SupervisorJob()*/)
 
+    // On déclare le NotificationHelper
+    private lateinit var notificationHelper: NotificationHelper
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
-        creerCanalNotification()
+        // Le service est maintenant attaché au contexte, on peut initialiser le helper en toute sécurité
+        notificationHelper = NotificationHelper(this)
+        notificationHelper.creerCanalExport()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val format = intent?.getStringExtra("EXTRA_FORMAT") ?: "CSV"
 
         // 1. Démarrer immédiatement au premier plan
-        val notificationInitiale = construireNotification("Préparation de l'exportation...", 0)
+        val notificationInitiale = notificationHelper.construireNotificationProgression("Préparation de l'exportation...", 0)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notificationInitiale, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            startForeground(NotificationHelper.NOTIFICATION_ID_EXPORT, notificationInitiale, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
-            startForeground(NOTIFICATION_ID, notificationInitiale)
+            startForeground(NotificationHelper.NOTIFICATION_ID_EXPORT, notificationInitiale)
         }
 
         // 2. Traitement d'exportation
@@ -51,16 +54,21 @@ class ExportFilmsService : Service() {
                 val app = applicationContext as DemoFilmsApplication
                 val repository = app.repository
 
-                mettreAJourNotification("Lecture des films dans la base de données...", 20)
+                notificationHelper.notifierProgression("Lecture des films dans la base de données...", 20)
                 val films = repository.obtenirTousLesFilmsPourExport()
-
-                mettreAJourNotification("Génération du fichier ($format)...", 60)
+                delay(3.seconds)
+                notificationHelper.notifierProgression("Génération du fichier ($format)...", 60)
                 val cheminFichier = genererEtSauvegarderFichier(films, format)
-
-                mettreAJourNotification("Exportation terminée : ${cheminFichier.name}", 100)
+                delay(3.seconds)
+                val pendingIntent = genererIntentTelechargement(cheminFichier, format)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                notificationHelper.afficherSuccesExport(cheminFichier.name, pendingIntent)
+                //notificationHelper.notifierProgression("Exportation terminée : ${cheminFichier.name}", 100)
             } catch (e: Exception) {
                 e.printStackTrace()
-                mettreAJourNotification("Échec de l'exportation", 0)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                notificationHelper.afficherErreurExport()
+                //notificationHelper.notifierProgression("Échec de l'exportation", 0)
             } finally {
                 // Arrêt du service une fois le travail terminé
                 stopSelf()
@@ -68,6 +76,31 @@ class ExportFilmsService : Service() {
         }
 
         return START_NOT_STICKY
+    }
+
+    private fun genererIntentTelechargement(cheminFichier : File, format : String) : PendingIntent {
+        // Création du PendingIntent pour ouvrir le fichier
+        val fileUri = FileProvider.getUriForFile(
+            this@ExportFilmsService,
+            "${applicationContext.packageName}.fileprovider",
+            cheminFichier
+        )
+
+        val intentOuvrir = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(
+                fileUri,
+                if (format.equals("JSON", ignoreCase = true)) "application/json" else "text/csv"
+            )
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        return PendingIntent.getActivity(
+            this@ExportFilmsService,
+            0,
+            intentOuvrir,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private suspend fun genererEtSauvegarderFichier(films: List<Film>, format: String): File = withContext(Dispatchers.IO) {
@@ -110,40 +143,5 @@ class ExportFilmsService : Service() {
         }
 
         return@withContext fichierCible
-    }
-
-    private fun creerCanalNotification() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val canal = NotificationChannel(
-                CHANNEL_ID,
-                "Exportation de données",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Progression de l'exportation du catalogue de films"
-            }
-            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            manager.createNotificationChannel(canal)
-        }
-    }
-
-    private fun construireNotification(texte: String, progres: Int): Notification {
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("FilmsPro — Exportation")
-            .setContentText(texte)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setProgress(100, progres, progres == 0)
-            .setOngoing(progres < 100)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-    }
-
-    private fun mettreAJourNotification(texte: String, progres: Int) {
-        val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, construireNotification(texte, progres))
-    }
-
-    companion object {
-        const val CHANNEL_ID = "export_films_channel"
-        const val NOTIFICATION_ID = 1001
     }
 }

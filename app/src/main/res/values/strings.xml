@@ -10,4 +10,6 @@
     <string name="scr_apropos_application_de_demonstration">Application de démonstration</string>
     <string name="mediadtls_txt_annee">Année : %1$d</string>
     <string name="media_dtls_txt_note">Note : %1$s/10</string>
+    <string name="menu_films">Films</string>
+    <string name="films_cinemas_btn">Cinémas à proximité</string>
 </resources>

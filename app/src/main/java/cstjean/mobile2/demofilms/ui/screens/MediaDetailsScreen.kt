@@ -1,5 +1,7 @@
 package cstjean.mobile2.demofilms.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -180,17 +182,14 @@ private fun MediaDetailsContent(
 
             else -> {
                 if (uiState.film == null) {
-                    Text(
-                        text = "Film introuvable!",
-                        color = MaterialTheme.colorScheme.error
-                    )
+                    Text("Film introuvable!")
                 } else {
                     MediaDetails(
-                        titre = uiState.film.titre,
-                        annee = uiState.film.annee,
-                        note = uiState.film.note,
-                        nomRealisateur = uiState.film.nomRealisateur,
-                        afficheUrl = uiState.film.afficheUrl
+                        uiState.film.titre,
+                        uiState.film.annee,
+                        uiState.film.note,
+                        uiState.film.nomRealisateur,
+                        uiState.film.afficheUrl
                     )
                 }
             }
@@ -206,47 +205,47 @@ private fun MediaDetails(
     nomRealisateur: String? = null,
     afficheUrl: String? = null
 ) {
+    // Permet d'éviter que le contenu soit coupé si l'écran est petit ou en mode paysage
+    val scrollState = rememberScrollState()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(scrollState)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // 1. Grande affiche du film
         Affiche(
             posterUrl = afficheUrl,
             titreFilm = titre,
             modifierSelonInclinaison = true,
             modifier = Modifier
-                .fillMaxWidth(0.7f)
-                .height(300.dp)
+                .fillMaxWidth(0.65f) // Occupe 65% de la largeur de l'écran
+                .height(300.dp)     // Hauteur fixe importante pour les détails
                 .clip(MaterialTheme.shapes.medium)
         )
-
-        Text(
-            text = titre,
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Text(
-            text = stringResource(
-                R.string.mediadtls_txt_annee,
-                annee
-            ),
-            style = MaterialTheme.typography.bodyLarge
-        )
-
-        Text(
-            text = stringResource(
-                R.string.media_dtls_txt_note,
-                note
-            ),
-            style = MaterialTheme.typography.bodyLarge
-        )
-
-        Text(
-            text = "Réalisateur : ${nomRealisateur ?: "Inconnu"}",
-            style = MaterialTheme.typography.bodyLarge
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = titre,
+                style = MaterialTheme.typography.headlineMedium
+            )
+            Text(
+                stringResource(R.string.mediadtls_txt_annee, annee),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                stringResource(R.string.media_dtls_txt_note, note),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                "Réalisateur : ${nomRealisateur ?: "Inconnu"}",
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
     }
 }
